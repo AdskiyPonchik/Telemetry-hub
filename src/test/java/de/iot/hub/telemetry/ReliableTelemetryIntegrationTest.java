@@ -9,11 +9,13 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -31,6 +33,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReliableTelemetryIntegrationTest {
     @Autowired private TestRestTemplate http;
     @Autowired private JdbcTemplate jdbc;
+
+    @LocalServerPort private int port;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        TestAccess.signIn(http, port, "operator");
+    }
 
     @Test
     @SuppressWarnings("unchecked")

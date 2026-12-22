@@ -27,7 +27,7 @@ docker compose up -d db && ./mvnw spring-boot:run
 TELEMETRY_SIMULATOR_MODE=fleet python simulator.py   # eight machines, three of them failing slowly
 ```
 
-Open <http://localhost:8080/fleet>. Method, measured accuracy and limits: [docs/predictive-monitoring.md](docs/predictive-monitoring.md) (RU).
+Open <http://localhost:8080/fleet> and sign in as `viewer` / `viewer`. Method, measured accuracy and limits: [docs/predictive-monitoring.md](docs/predictive-monitoring.md) (RU).
 
 ## Interactive showcase
 
@@ -65,6 +65,7 @@ deployment checks before treating it as live.
 - 📊 **Analytics API** — per-sensor aggregates over a sliding time window (reading count, alarm count, average voltage & frequency)
 - ⚙️ **Externalized configuration** — all limits (`198–242 V`, `49–51 Hz`, max temperature/vibration, analytics window) live in `application.yaml` via `@ConfigurationProperties`
 - 🧩 **Per-sensor thresholds** — override defaults for individual sensors, stored in the database
+- 🔐 **Access control** — Spring Security with revocable per-sensor device keys, form login and `VIEWER` / `OPERATOR` / `ADMIN` roles; the public showcase snapshot needs no login ([docs/security.md](docs/security.md), RU)
 - 🩺 **Observability** — Spring Boot Actuator (`health`, `info`, `metrics`)
 - 🛰️ **Sensor simulator** — `simulator.py` streams sinusoidal voltage with noise and ~2% random fault spikes
 - 🧪 **Tests** — service-layer unit tests + Spring Boot integration tests
@@ -207,11 +208,18 @@ is SVG rendered by the browser's JavaScript.
 | `GET` | `/api/v1/anomalies?sensorId=...&limit=50` | Episodes of unusual readings, newest first |
 | `GET` | `/api/v1/live` | Server-Sent Events, one `reading` event per stored measurement |
 | `PUT` | `/api/v1/temperature-incidents/{id}/acknowledgement` | Idempotent acknowledgement, including after recovery |
+| `POST` | `/api/v1/device-keys` | `ADMIN`: issue a key for one sensor; shown only once |
+| `GET` | `/api/v1/device-keys` | `ADMIN`: issued keys without their values |
+| `DELETE` | `/api/v1/device-keys/{id}` | `ADMIN`: revoke a key |
 
-**Example request:**
+Ingestion requires an `X-API-Key` header. Reading requires a signed-in `VIEWER`,
+acknowledging an `OPERATOR`. Missing identity → `401`, missing rights → `403`.
+
+**Example request** (the key works only in the `dev` profile):
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/telemetry \
+  -H "X-API-Key: dev-only-ingest-key" \
   -H "Content-Type: application/json" \
   -d '{
     "eventId": "c365ff02-114a-4e72-947b-d4ef8f2729a0",
@@ -237,7 +245,7 @@ for recovery, acknowledgement, migration boundaries and executable HTTP checks.
 The [release design walkthrough (RU)](docs/release-design-notes.ru.md) explains
 the request flow, transaction/locking choices, migrations and remaining tradeoffs.
 The showcase exposes this history through its read-only snapshot; operator writes
-remain on the internal application API and do not record an authenticated identity.
+remain on the internal application API and require the `OPERATOR` role; the operator's name is not recorded yet.
 
 **Example analytics response:**
 
@@ -323,7 +331,7 @@ telemetry:
 
 ## 🛠️ Tech stack
 
-Java 21 · Spring Boot 4 (Web MVC, Data JPA, Validation, Actuator) · PostgreSQL · Lombok · Maven · Python (simulator)
+Java 21 · Spring Boot 4 (Web MVC, Data JPA, Validation, Security, Actuator) · PostgreSQL · Lombok · Maven · Python (simulator)
 
 ## 📄 License
 

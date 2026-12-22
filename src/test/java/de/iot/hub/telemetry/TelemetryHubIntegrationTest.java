@@ -1,10 +1,12 @@
 package de.iot.hub.telemetry;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
@@ -29,6 +31,13 @@ class TelemetryHubIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @LocalServerPort private int port;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        TestAccess.signIn(restTemplate, port, "viewer");
+    }
 
     private Map<String, Object> reading(String sensorId, double voltage) {
         return Map.of(

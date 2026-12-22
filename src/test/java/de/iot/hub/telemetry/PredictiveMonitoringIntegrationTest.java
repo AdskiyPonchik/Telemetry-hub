@@ -216,8 +216,14 @@ class PredictiveMonitoringIntegrationTest {
         assertEquals(200, get("/api/v1/fleet").statusCode());
     }
 
+    private HttpRequest asViewer(String path) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+        TestAccess.headers(port, "viewer").forEach(request::header);
+        return request.build();
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
-        return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(),
+        return http.send(asViewer(path),
                 HttpResponse.BodyHandlers.ofString());
     }
 
@@ -226,7 +232,7 @@ class PredictiveMonitoringIntegrationTest {
     void liveStreamDeliversCommittedReadingsOnly() throws Exception {
         String rolledBack = newSensor();
         String committed = newSensor();
-        var response = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/live")).build(),
+        var response = http.send(asViewer("/api/v1/live"),
                 HttpResponse.BodyHandlers.ofInputStream());
         try (var lines = new BufferedReader(new InputStreamReader(response.body()))) {
             assertEquals(":connected", lines.readLine());

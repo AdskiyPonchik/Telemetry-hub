@@ -7,3 +7,15 @@ spring:
     hibernate:
       ddl-auto: validate # schema is managed by Flyway migrations
     show-sql: true
+
+# Known values so that a fresh clone works at once. Only for a developer's own machine.
+telemetry:
+  access:
+    ingest-key: ${TELEMETRY_INGEST_KEY:dev-only-ingest-key}
+    accounts:
+      admin:
+        password: ${TELEMETRY_ADMIN_PASSWORD:admin}
+      operator:
+        password: ${TELEMETRY_OPERATOR_PASSWORD:operator}
+      viewer:
+        password: ${TELEMETRY_VIEWER_PASSWORD:viewer}

@@ -21,6 +21,11 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${POSTGRES_DB:-telemetry_db}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-user}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-password}
+      # No defaults: without a password an account is off, without a key only device keys work
+      - TELEMETRY_ADMIN_PASSWORD=${TELEMETRY_ADMIN_PASSWORD:-}
+      - TELEMETRY_OPERATOR_PASSWORD=${TELEMETRY_OPERATOR_PASSWORD:-}
+      - TELEMETRY_VIEWER_PASSWORD=${TELEMETRY_VIEWER_PASSWORD:-}
+      - TELEMETRY_INGEST_KEY=${TELEMETRY_INGEST_KEY:-}
     ports:
       - "8080:8080"
 

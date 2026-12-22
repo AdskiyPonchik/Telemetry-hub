@@ -1,6 +1,6 @@
 export const texts = {
     en: {
-        title: 'Fleet condition', forecasts: 'Expected limit violations', sensors: 'Sensors', score: 'Score', anomalies: 'Unusual readings',
+        title: 'Fleet condition', logout: 'Sign out', forecasts: 'Expected limit violations', sensors: 'Sensors', score: 'Score', anomalies: 'Unusual readings',
         sensor: 'Sensor', metric: 'Metric', started: 'Started', usual: 'Usual value', peak: 'Furthest value', episode: 'Episode',
         CRITICAL: 'Critical', WARNING: 'Warning', OFFLINE: 'Offline', LEARNING: 'Learning', HEALTHY: 'Healthy',
         TEMPERATURE: 'Temperature', VIBRATION: 'Vibration', VOLTAGE: 'Voltage', FREQUENCY: 'Frequency', CURRENT: 'Current',
@@ -15,7 +15,7 @@ export const texts = {
         trend: 'Trend: {slope} per minute.', open: 'Ongoing', ended: 'Ended {time}', chart: '{metric} over the last 30 minutes', unusual: 'unusual',
     },
     de: {
-        title: 'Zustand der Anlagen', forecasts: 'Erwartete Grenzwertverletzungen', sensors: 'Sensoren', score: 'Bewertung', anomalies: 'Ungewöhnliche Messwerte',
+        title: 'Zustand der Anlagen', logout: 'Abmelden', forecasts: 'Erwartete Grenzwertverletzungen', sensors: 'Sensoren', score: 'Bewertung', anomalies: 'Ungewöhnliche Messwerte',
         sensor: 'Sensor', metric: 'Messgröße', started: 'Beginn', usual: 'Üblicher Wert', peak: 'Größte Abweichung', episode: 'Verlauf',
         CRITICAL: 'Kritisch', WARNING: 'Warnung', OFFLINE: 'Offline', LEARNING: 'Lernphase', HEALTHY: 'In Ordnung',
         TEMPERATURE: 'Temperatur', VIBRATION: 'Vibration', VOLTAGE: 'Spannung', FREQUENCY: 'Frequenz', CURRENT: 'Strom',

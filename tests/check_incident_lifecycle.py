@@ -3,22 +3,25 @@
 Run against the application, not the public read-only showcase proxy:
   python3 tests/check_incident_lifecycle.py http://127.0.0.1:8080
 Use --save-state /tmp/incident-state.json, restart the app, then --verify-state
-with that file to verify durable state. The database must stay running.
+with that file to verify durable state. Outside the dev profile set
+TELEMETRY_INGEST_KEY, TELEMETRY_USER and TELEMETRY_PASSWORD (operator role). The database must stay running.
 """
 import argparse
 import json
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 import uuid
+
+from service_client import INGEST_KEY, ServiceClient
 
 
 def request(base, path, method="GET", body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = Request(base + path, data=data, method=method,
-                  headers={"Content-Type": "application/json"} if data else {})
+    headers = {"Content-Type": "application/json"} if data else {}
+    if path == "/api/v1/telemetry" and method == "POST":
+        headers["X-API-Key"] = INGEST_KEY
     try:
-        response = urlopen(req, timeout=10)
+        response = base.open(path, method, data, headers)
     except HTTPError as error:
         response = error
     with response:
@@ -91,9 +94,10 @@ if __name__ == "__main__":
     parser.add_argument("--save-state", type=Path)
     parser.add_argument("--verify-state", type=Path)
     args = parser.parse_args()
+    service = ServiceClient(args.base)
     if args.verify_state:
-        verify(args.base.rstrip("/"), json.loads(args.verify_state.read_text()))
+        verify(service, json.loads(args.verify_state.read_text()))
     else:
-        state = check(args.base.rstrip("/"), args.sensor)
+        state = check(service, args.sensor)
         if args.save_state:
             args.save_state.write_text(json.dumps(state, indent=2))

@@ -158,6 +158,7 @@ function renderChart(item) {
 
 async function get(path) {
     const response = await fetch(path, {signal: AbortSignal.timeout(8_000)});
+    if (response.status === 401) location.assign('/login');
     if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
     return response.json();
 }

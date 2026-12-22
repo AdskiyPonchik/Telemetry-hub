@@ -2,6 +2,7 @@
 
 The script only reads. It remembers every forecast, waits until the metric really crosses its
 limit, and reports how far off the forecasts were at different lead times.
+Outside the dev profile set TELEMETRY_USER and TELEMETRY_PASSWORD.
 """
 
 from __future__ import annotations
@@ -12,7 +13,8 @@ from datetime import datetime
 import json
 from statistics import median
 import time
-from urllib.request import urlopen
+
+from service_client import ServiceClient
 
 
 def parse(timestamp: str) -> float:
@@ -26,11 +28,12 @@ def main() -> int:
     parser.add_argument("--poll", type=float, default=2, help="seconds between requests")
     args = parser.parse_args()
 
+    service = ServiceClient(args.base_url)
     forecasts = defaultdict(list)  # (sensor, metric) -> [(made at, expected, earliest, latest)]
     crossed = {}
     finish = time.monotonic() + args.seconds
     while time.monotonic() < finish:
-        with urlopen(args.base_url + "/api/v1/fleet", timeout=5) as response:
+        with service.open("/api/v1/fleet", timeout=5) as response:
             fleet = json.load(response)
         now = parse(fleet["generatedAt"])
         for sensor in fleet["sensors"]:

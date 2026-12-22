@@ -86,4 +86,5 @@ jobs:
       - name: Build showcase and simulator images
         env:
           POSTGRES_PASSWORD: ci-build-placeholder
+          TELEMETRY_INGEST_KEY: ci-build-placeholder
         run: docker compose -f compose.showcase.yml build web simulator

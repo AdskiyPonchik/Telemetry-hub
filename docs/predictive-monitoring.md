@@ -13,7 +13,7 @@ docker compose up -d db
 TELEMETRY_SIMULATOR_MODE=fleet python simulator.py
 ```
 
-Откройте <http://localhost:8080/fleet>. Симулятор ведёт восемь машин по 20-минутному циклу:
+Откройте <http://localhost:8080/fleet> и войдите как `viewer` с паролем `viewer`. Симулятор ведёт восемь машин по 20-минутному циклу:
 одна перегревается, у другой изнашивается подшипник, у третьей проседает напряжение, одна
 даёт короткие скачки температуры, одна замолкает, остальные здоровы. `TELEMETRY_FLEET_SPEED=2`
 ускоряет цикл вдвое.
@@ -119,6 +119,6 @@ python3 tests/check_forecast_accuracy.py http://127.0.0.1:8080 --seconds 1260
   `trend-window-minutes`.
 - Показания хранятся как местное время JVM, поэтому переход на зимнее время исказит окно на
   час. Профиль `demo` требует UTC и этому не подвержен.
-- Страница и API без авторизации, как и остальной внутренний API. Публичный Nginx витрины их
+- Страница и API требуют входа, см. [security.md](security.md). Публичный Nginx витрины их
   не пропускает.
 - Настройки: `telemetry.insights.*` в `application.yaml`, пояснения в `InsightProperties`.

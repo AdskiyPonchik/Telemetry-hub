@@ -2,6 +2,7 @@ package de.iot.hub.telemetry.exception;
 
 import de.iot.hub.telemetry.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
@@ -78,6 +79,19 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleSensorNotFound(SensorNotFoundException ex) {
         return new ErrorResponse(404, ex.getMessage(), LocalDateTime.now(), null);
+    }
+
+    @ExceptionHandler(DeviceKeyNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleDeviceKeyNotFound(DeviceKeyNotFoundException ex) {
+        return new ErrorResponse(404, ex.getMessage(), LocalDateTime.now(), null);
+    }
+
+    // @PreAuthorize on a controller method said no; without this the handler for Exception would answer 500
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse handleAccessDenied(AccessDeniedException ex) {
+        return new ErrorResponse(403, "Access denied", LocalDateTime.now(), null);
     }
 
     @ExceptionHandler(TooManyLiveViewersException.class)

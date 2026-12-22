@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import os
 import random
@@ -15,6 +15,8 @@ import requests
 
 
 DEFAULT_API_URL = "http://localhost:8080/api/v1/telemetry"
+# Matches the dev profile of the service; every real installation sets TELEMETRY_INGEST_KEY.
+DEFAULT_INGEST_KEY = "dev-only-ingest-key"
 DEFAULT_SENSOR_ID = "MGD-PWR-01"
 DEFAULT_LOCATION = "Magdeburg-Nord"
 SHOWCASE_CYCLE_SECONDS = 120.0
@@ -35,6 +37,7 @@ class SimulatorConfig:
     interval_seconds: float
     request_timeout_seconds: float
     fleet_speed: float = 1.0
+    ingest_key: str = field(default=DEFAULT_INGEST_KEY, repr=False)
 
 
 def _positive_finite(name: str, value: str) -> float:
@@ -92,6 +95,9 @@ def load_config(environ: Mapping[str, str] | None = None) -> SimulatorConfig:
         ),
         fleet_speed=_positive_finite(
             "TELEMETRY_FLEET_SPEED", env.get("TELEMETRY_FLEET_SPEED", "1")
+        ),
+        ingest_key=_required_text(
+            "TELEMETRY_INGEST_KEY", env.get("TELEMETRY_INGEST_KEY", DEFAULT_INGEST_KEY)
         ),
     )
 
@@ -246,6 +252,7 @@ def submit_reading(
             response = post(
                 config.api_url,
                 json=payload,
+                headers={"X-API-Key": config.ingest_key},
                 timeout=config.request_timeout_seconds,
             )
         except requests.RequestException as exc:

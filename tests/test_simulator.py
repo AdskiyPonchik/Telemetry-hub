@@ -99,6 +99,7 @@ class SubmissionTest(unittest.TestCase):
             {
                 "TELEMETRY_API_URL": "http://app:8080/api/v1/telemetry",
                 "TELEMETRY_REQUEST_TIMEOUT_SECONDS": "2.5",
+                "TELEMETRY_INGEST_KEY": "test-ingest-key-123",
             }
         )
         self.reading = simulator.generate_showcase_telemetry(0, rng=random.Random(1))
@@ -146,6 +147,7 @@ class SubmissionTest(unittest.TestCase):
         for call in post.call_args_list:
             self.assertEqual(original, call.kwargs["json"])
             self.assertEqual(2.5, call.kwargs["timeout"])
+            self.assertEqual({"X-API-Key": "test-ingest-key-123"}, call.kwargs["headers"])
         self.assertEqual([0.5, 1.0], [call.args[0] for call in sleep.call_args_list])
         self.assertIn("accepted: duplicate receipt", output.getvalue())
         self.assertNotIn("-> OK", output.getvalue())

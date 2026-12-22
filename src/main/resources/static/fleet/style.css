@@ -26,6 +26,7 @@ ul, ol { list-style: none; }
 .connection.live { color: var(--HEALTHY); }
 .connection.lost { color: var(--CRITICAL); }
 .languages { margin-left: auto; font-size: 12px; }
+.logout { font-size: 12px; color: var(--text); }
 .languages button { border-radius: 7px; min-width: 36px; min-height: 36px; text-align: center; }
 .languages button[aria-pressed=true] { background: var(--surface); }
 main { display: grid; gap: 16px; background: var(--canvas); border-radius: 20px; padding: 26px; }
