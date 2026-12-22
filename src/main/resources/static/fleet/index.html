@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#dbe9e9">
+    <title>Telemetry Hub · Fleet</title>
+    <link rel="icon"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23417980'/%3E%3Cpath d='M7 22h7l3-12 6 22 4-15 2 5h4' fill='none' stroke='%23e7f1ef' stroke-width='3'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="topbar">
+    <span class="brand"><span class="brand-icon" aria-hidden="true">⌁</span>Telemetry <strong>Hub</strong></span>
+    <span id="connection" class="connection" role="status"></span>
+    <div class="languages" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+    </div>
+</header>
+<main>
+    <h1 data-i18n="title"></h1>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="summary" class="summary"></div>
+    <section class="panel" aria-labelledby="forecast-title">
+        <h2 id="forecast-title" data-i18n="forecasts"></h2>
+        <ol id="forecasts" class="forecasts"></ol>
+    </section>
+    <div class="columns">
+        <section class="panel" aria-labelledby="sensors-title">
+            <h2 id="sensors-title" data-i18n="sensors"></h2>
+            <div id="sensors" class="sensors"></div>
+        </section>
+        <section class="panel detail" aria-labelledby="detail-title">
+            <div class="detail-head">
+                <div><h2 id="detail-title">—</h2><p id="detail-location" class="muted"></p></div>
+                <div id="detail-state"></div>
+            </div>
+            <div id="metrics" class="metrics" role="group"></div>
+            <div id="chart" class="chart"></div>
+            <p id="chart-note" class="muted"></p>
+            <h3 data-i18n="score"></h3>
+            <ul id="reasons" class="reasons"></ul>
+        </section>
+    </div>
+    <section class="panel" aria-labelledby="anomalies-title">
+        <h2 id="anomalies-title" data-i18n="anomalies"></h2>
+        <div class="table-scroll"><table>
+            <thead><tr>
+                <th data-i18n="sensor"></th><th data-i18n="metric"></th><th data-i18n="started"></th>
+                <th data-i18n="usual"></th><th data-i18n="peak"></th><th data-i18n="episode"></th>
+            </tr></thead>
+            <tbody id="anomalies"></tbody>
+        </table></div>
+    </section>
+</main>
+</body>
+</html>

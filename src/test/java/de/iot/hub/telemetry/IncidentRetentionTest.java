@@ -3,6 +3,7 @@ package de.iot.hub.telemetry;
 import de.iot.hub.telemetry.config.DemoProperties;
 import de.iot.hub.telemetry.dto.TelemetryRequest;
 import de.iot.hub.telemetry.model.TemperatureIncident;
+import de.iot.hub.telemetry.repository.MetricAnomalyRepository;
 import de.iot.hub.telemetry.repository.TelemetryRepository;
 import de.iot.hub.telemetry.repository.TemperatureAlertStateRepository;
 import de.iot.hub.telemetry.repository.TemperatureIncidentRepository;
@@ -31,6 +32,7 @@ class IncidentRetentionTest {
     @Autowired private TelemetryRepository readings;
     @Autowired private TemperatureAlertStateRepository states;
     @Autowired private TemperatureIncidentRepository incidents;
+    @Autowired private MetricAnomalyRepository anomalies;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private JdbcTemplate jdbc;
 
@@ -57,7 +59,7 @@ class IncidentRetentionTest {
         properties.setSensorId(sensor);
         properties.setRetentionDays(7);
         var retention = new DemoRetentionService(readings, properties, Clock.fixed(now, ZoneOffset.UTC),
-                states, incidents);
+                states, incidents, anomalies);
         int deleted = new TransactionTemplate(transactionManager).execute(
                 ignored -> retention.deleteExpiredReadings());
         assertEquals(3, deleted);

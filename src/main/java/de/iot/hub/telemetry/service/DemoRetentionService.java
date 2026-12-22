@@ -1,6 +1,7 @@
 package de.iot.hub.telemetry.service;
 
 import de.iot.hub.telemetry.config.DemoProperties;
+import de.iot.hub.telemetry.repository.MetricAnomalyRepository;
 import de.iot.hub.telemetry.repository.TelemetryRepository;
 import de.iot.hub.telemetry.repository.TemperatureAlertStateRepository;
 import de.iot.hub.telemetry.repository.TemperatureIncidentRepository;
@@ -25,6 +26,7 @@ public class DemoRetentionService {
     private final Clock clock;
     private final TemperatureAlertStateRepository stateRepository;
     private final TemperatureIncidentRepository incidentRepository;
+    private final MetricAnomalyRepository anomalyRepository;
 
     @Scheduled(cron = "0 0 * * * *", zone = "UTC")
     @Transactional
@@ -35,6 +37,7 @@ public class DemoRetentionService {
         int deletedReadings = telemetryRepository.deleteDemoReadingsOlderThan(sensorId,
                 LocalDateTime.ofInstant(cutoff, ZoneOffset.UTC));
         incidentRepository.deleteRecoveredOlderThan(sensorId, cutoff);
+        anomalyRepository.deleteEndedOlderThan(sensorId, cutoff);
         return deletedReadings;
     }
 }

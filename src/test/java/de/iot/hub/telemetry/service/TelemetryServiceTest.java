@@ -57,6 +57,7 @@ public class TelemetryServiceTest {
 
         service = new TelemetryService(repo, props, thresholdRepo,
                 new TemperatureAlertEvaluator(), stateRepo, incidentRepo,
+                Mockito.mock(InsightService.class), event -> { },
                 Clock.fixed(Instant.parse("2026-10-23T12:00:00Z"), ZoneOffset.UTC));
         Mockito.when(repo.saveAndFlush(Mockito.any(Telemetry.class))).thenAnswer(invocation -> {
             Telemetry telemetry = invocation.getArgument(0);

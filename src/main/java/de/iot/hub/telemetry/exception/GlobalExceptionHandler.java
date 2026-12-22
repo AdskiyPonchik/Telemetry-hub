@@ -5,6 +5,8 @@ import org.springframework.http.HttpStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
@@ -70,6 +72,34 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleIncidentNotFound(TemperatureIncidentNotFoundException ex) {
         return new ErrorResponse(404, ex.getMessage(), LocalDateTime.now(), null);
+    }
+
+    @ExceptionHandler(SensorNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleSensorNotFound(SensorNotFoundException ex) {
+        return new ErrorResponse(404, ex.getMessage(), LocalDateTime.now(), null);
+    }
+
+    @ExceptionHandler(TooManyLiveViewersException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public ErrorResponse handleTooManyLiveViewers(TooManyLiveViewersException ex) {
+        return new ErrorResponse(503, ex.getMessage(), LocalDateTime.now(), null);
+    }
+
+    // Violated @Min/@Max/@NotBlank on controller parameters
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleParameterValidation(HandlerMethodValidationException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getParameterValidationResults().forEach(result -> result.getResolvableErrors()
+                .forEach(error -> errors.put(result.getMethodParameter().getParameterName(), error.getDefaultMessage())));
+        return new ErrorResponse(400, "Validation Failed", LocalDateTime.now(), errors);
+    }
+
+    // A live viewer closed the page: there is nobody left to answer and nothing went wrong.
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClosedConnection(AsyncRequestNotUsableException ex) {
+        log.debug("Client closed the connection: {}", ex.getMessage());
     }
 
     @ExceptionHandler({InvalidIncidentPageException.class,

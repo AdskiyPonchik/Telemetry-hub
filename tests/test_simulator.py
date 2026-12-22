@@ -197,5 +197,36 @@ class MainTest(unittest.TestCase):
         self.assertIn("simulator stopped", output.getvalue())
 
 
+class FleetSimulatorTest(unittest.TestCase):
+    def reading(self, fault, elapsed):
+        machine = next(m for m in simulator.FLEET if m.fault == fault)
+        return simulator.generate_fleet_telemetry(machine, elapsed, random.Random(3))
+
+    def test_faults_begin_healthy_and_cross_their_limit_before_the_repair(self):
+        for fault, field, crosses in (
+            ("overheating", "temperature", lambda v: v > 80),
+            ("bearing-wear", "vibration", lambda v: v > 10),
+            ("voltage-sag", "voltage", lambda v: v < 198),
+        ):
+            with self.subTest(fault=fault):
+                self.assertFalse(crosses(self.reading(fault, 60)[field]))
+                self.assertTrue(crosses(self.reading(fault, 1190)[field]))
+                self.assertFalse(crosses(self.reading(fault, 1260)[field]))
+
+    def test_dropout_is_silent_and_spikes_stay_within_the_limit(self):
+        self.assertIsNone(self.reading("dropout", 500))
+        self.assertIsNotNone(self.reading("dropout", 700))
+        spike = self.reading("heat-spikes", 242)["temperature"]
+        self.assertTrue(50 < spike < 80)
+
+    def test_fleet_mode_configuration(self):
+        config = simulator.load_config(
+            {"TELEMETRY_SIMULATOR_MODE": "fleet", "TELEMETRY_FLEET_SPEED": "10"}
+        )
+        self.assertEqual((config.mode, config.interval_seconds, config.fleet_speed), ("fleet", 2.0, 10.0))
+        with self.assertRaises(ValueError):
+            simulator.load_config({"TELEMETRY_FLEET_SPEED": "0"})
+
+
 if __name__ == "__main__":
     unittest.main()

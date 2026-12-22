@@ -9,6 +9,26 @@ Receives readings from power-grid sensors (voltage, current, frequency, temperat
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-runtime-336791?logo=postgresql&logoColor=white)
 ![Maven](https://img.shields.io/badge/build-Maven-C71A36?logo=apachemaven)
 
+## Predictive monitoring
+
+A fixed limit fires when the failure has already happened. Telemetry Hub also learns what is
+normal for every single sensor and extends its trend to the limit, so it can say
+"MGD-PWR-02 reaches 80 °C in 12 minutes, between 14:31 and 14:34" while every reading is still `OK`.
+
+![Fleet page with expected limit violations and a temperature forecast](docs/images/fleet.png)
+
+- **Learned baselines:** 58 °C is routine for a furnace and alarming for a gateway that always runs at 35 °C.
+- **Forecasts with a range:** least-squares trends in PostgreSQL, including accelerating bearing wear; no forecast when the data does not support one.
+- **Explained health score:** 100 minus named penalties, never a black box.
+- **Fleet page:** all sensors, most urgent first, updated live over Server-Sent Events (EN/DE).
+
+```bash
+docker compose up -d db && ./mvnw spring-boot:run
+TELEMETRY_SIMULATOR_MODE=fleet python simulator.py   # eight machines, three of them failing slowly
+```
+
+Open <http://localhost:8080/fleet>. Method, measured accuracy and limits: [docs/predictive-monitoring.md](docs/predictive-monitoring.md) (RU).
+
 ## Interactive showcase
 
 The English/German showcase in `showcase/` makes the complete sensor-to-database
@@ -181,6 +201,11 @@ is SVG rendered by the browser's JavaScript.
 | `GET` | `/api/v1/temperature-alerts/{sensorID}` | Current breach/recovery counters and active incident flag |
 | `GET` | `/api/v1/temperature-incidents?sensorId=...&page=0&size=20` | Incident history, newest ID first; size 1–100 |
 | `GET` | `/api/v1/temperature-incidents/{id}` | Incident details; unknown ID → `404` |
+| `GET` | `/api/v1/fleet` | Condition of every sensor with score, reasons and forecasts, most urgent first |
+| `GET` | `/api/v1/fleet/{sensorId}` | The same for one sensor; never reported → `404` |
+| `GET` | `/api/v1/fleet/{sensorId}/series?metric=temperature&minutes=60&points=120` | History in equal time buckets with average, minimum and maximum |
+| `GET` | `/api/v1/anomalies?sensorId=...&limit=50` | Episodes of unusual readings, newest first |
+| `GET` | `/api/v1/live` | Server-Sent Events, one `reading` event per stored measurement |
 | `PUT` | `/api/v1/temperature-incidents/{id}/acknowledgement` | Idempotent acknowledgement, including after recovery |
 
 **Example request:**

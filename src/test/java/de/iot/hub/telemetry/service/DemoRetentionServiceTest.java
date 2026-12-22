@@ -1,6 +1,7 @@
 package de.iot.hub.telemetry.service;
 
 import de.iot.hub.telemetry.config.DemoProperties;
+import de.iot.hub.telemetry.repository.MetricAnomalyRepository;
 import de.iot.hub.telemetry.repository.TelemetryRepository;
 import de.iot.hub.telemetry.repository.TemperatureAlertStateRepository;
 import de.iot.hub.telemetry.repository.TemperatureIncidentRepository;
@@ -22,6 +23,7 @@ class DemoRetentionServiceTest {
         TelemetryRepository repository = mock(TelemetryRepository.class);
         TemperatureAlertStateRepository states = mock(TemperatureAlertStateRepository.class);
         TemperatureIncidentRepository incidents = mock(TemperatureIncidentRepository.class);
+        MetricAnomalyRepository anomalies = mock(MetricAnomalyRepository.class);
         DemoProperties properties = new DemoProperties();
         properties.setSensorId("MGD-PWR-01");
         properties.setRetentionDays(7);
@@ -29,13 +31,14 @@ class DemoRetentionServiceTest {
         LocalDateTime expectedCutoff = LocalDateTime.ofInstant(now, ZoneOffset.UTC).minusDays(7);
         when(repository.deleteDemoReadingsOlderThan("MGD-PWR-01", expectedCutoff)).thenReturn(12);
         DemoRetentionService service = new DemoRetentionService(
-                repository, properties, Clock.fixed(now, ZoneOffset.UTC), states, incidents);
+                repository, properties, Clock.fixed(now, ZoneOffset.UTC), states, incidents, anomalies);
 
         assertEquals(12, service.deleteExpiredReadings());
 
-        var order = inOrder(states, repository, incidents);
+        var order = inOrder(states, repository, incidents, anomalies);
         order.verify(states).findBySensorIdForUpdate("MGD-PWR-01");
         order.verify(repository).deleteDemoReadingsOlderThan("MGD-PWR-01", expectedCutoff);
         order.verify(incidents).deleteRecoveredOlderThan("MGD-PWR-01", now.minusSeconds(7 * 24 * 3600));
+        order.verify(anomalies).deleteEndedOlderThan("MGD-PWR-01", now.minusSeconds(7 * 24 * 3600));
     }
 }

@@ -17,6 +17,9 @@ public interface TemperatureIncidentRepository extends JpaRepository<Temperature
 
     boolean existsBySensorIdAndRecoveredAtIsNull(String sensorId);
 
+    @Query("SELECT i.sensorId FROM TemperatureIncident i WHERE i.recoveredAt IS NULL")
+    List<String> findSensorIdsWithActiveIncident();
+
     List<TemperatureIncident> findTop5BySensorIdAndRecoveredAtIsNotNullOrderByIdDesc(String sensorId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,11 +1,14 @@
 package de.iot.hub.telemetry.service;
 
 import de.iot.hub.telemetry.config.TelemetryProperties;
+import de.iot.hub.telemetry.dto.AnomalyResponse;
+import de.iot.hub.telemetry.dto.LiveEvent;
 import de.iot.hub.telemetry.dto.TelemetryRequest;
 import de.iot.hub.telemetry.dto.TelemetryResponse;
 import de.iot.hub.telemetry.dto.TelemetryReceiptResponse;
 import de.iot.hub.telemetry.dto.TelemetryIngestionResult;
 import de.iot.hub.telemetry.exception.TelemetryEventConflictException;
+import de.iot.hub.telemetry.model.MetricAnomaly;
 import de.iot.hub.telemetry.model.TemperatureIncident;
 import de.iot.hub.telemetry.repository.TemperatureIncidentRepository;
 import de.iot.hub.telemetry.model.SensorThresholds;
@@ -18,13 +21,16 @@ import de.iot.hub.telemetry.repository.TemperatureAlertStateRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 
 @Slf4j
@@ -37,6 +43,8 @@ public class TelemetryService {
     private final TemperatureAlertEvaluator evaluator;
     private final TemperatureAlertStateRepository temperatureAlertStateRepository;
     private final TemperatureIncidentRepository incidentRepository;
+    private final InsightService insightService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
 
@@ -69,6 +77,7 @@ public class TelemetryService {
                     request.getTemperature(), request.getVibration());
         }
 
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         Telemetry telemetry = Telemetry.builder()
                 .eventId(request.getEventId())
                 .sensorId(request.getSensorId())
@@ -79,11 +88,17 @@ public class TelemetryService {
                 .temperature(request.getTemperature())
                 .vibration(request.getVibration())
                 .status(finalStatus)
-                .timestamp(LocalDateTime.now(clock).truncatedTo(ChronoUnit.MICROS))
+                .timestamp(LocalDateTime.ofInstant(now, clock.getZone()))
                 .build();
 
         updateTemperatureAlert(request, config, state);
         Telemetry stored = repository.saveAndFlush(telemetry);
+        List<MetricAnomaly> changed = insightService.observe(stored, MetricLimits.of(properties, config), now);
+        // Listeners run after the commit, so nobody hears about a reading that was rolled back.
+        events.publishEvent(new LiveEvent(stored.getSensorId(), stored.getStatus(), now,
+                stored.getVoltage(), stored.getCurrent(), stored.getFrequency(),
+                stored.getTemperature(), stored.getVibration(),
+                changed.stream().map(AnomalyResponse::from).toList()));
         return new TelemetryIngestionResult(receipt(stored), true);
     }
 

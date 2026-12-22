@@ -18,6 +18,7 @@ DEFAULT_API_URL = "http://localhost:8080/api/v1/telemetry"
 DEFAULT_SENSOR_ID = "MGD-PWR-01"
 DEFAULT_LOCATION = "Magdeburg-Nord"
 SHOWCASE_CYCLE_SECONDS = 120.0
+FLEET_CYCLE_SECONDS = 1200.0
 
 # Keep the original module-level names available to existing local scripts.
 API_URL = DEFAULT_API_URL
@@ -33,6 +34,7 @@ class SimulatorConfig:
     mode: str
     interval_seconds: float
     request_timeout_seconds: float
+    fleet_speed: float = 1.0
 
 
 def _positive_finite(name: str, value: str) -> float:
@@ -58,8 +60,8 @@ def load_config(environ: Mapping[str, str] | None = None) -> SimulatorConfig:
     env = os.environ if environ is None else environ
     raw_mode = env.get("TELEMETRY_SIMULATOR_MODE", "random").strip().lower()
     mode = "showcase" if raw_mode == "demo" else raw_mode
-    if mode not in {"random", "showcase"}:
-        raise ValueError("TELEMETRY_SIMULATOR_MODE must be random, showcase, or demo")
+    if mode not in {"random", "showcase", "fleet"}:
+        raise ValueError("TELEMETRY_SIMULATOR_MODE must be random, showcase, demo, or fleet")
 
     api_url = env.get("TELEMETRY_API_URL", DEFAULT_API_URL).strip()
     parsed_url = urlparse(api_url)
@@ -68,7 +70,7 @@ def load_config(environ: Mapping[str, str] | None = None) -> SimulatorConfig:
     if parsed_url.query or parsed_url.fragment:
         raise ValueError("TELEMETRY_API_URL must not contain a query or fragment")
 
-    default_interval = "5" if mode == "showcase" else "1"
+    default_interval = {"showcase": "5", "fleet": "2"}.get(mode, "1")
     return SimulatorConfig(
         api_url=api_url,
         sensor_id=_required_text(
@@ -87,6 +89,9 @@ def load_config(environ: Mapping[str, str] | None = None) -> SimulatorConfig:
         request_timeout_seconds=_positive_finite(
             "TELEMETRY_REQUEST_TIMEOUT_SECONDS",
             env.get("TELEMETRY_REQUEST_TIMEOUT_SECONDS", "3"),
+        ),
+        fleet_speed=_positive_finite(
+            "TELEMETRY_FLEET_SPEED", env.get("TELEMETRY_FLEET_SPEED", "1")
         ),
     )
 
@@ -165,6 +170,61 @@ def generate_showcase_telemetry(
     return _reading(sensor_id, location, voltage, temperature, vibration, rng)
 
 
+@dataclass(frozen=True)
+class FleetSensor:
+    """One simulated machine; ``fault`` names how it degrades during a cycle."""
+
+    sensor_id: str
+    location: str
+    voltage: float
+    temperature: float
+    vibration: float
+    fault: str = "none"
+
+
+FLEET = (
+    FleetSensor("MGD-PWR-01", "Magdeburg-Nord", 230.0, 45.0, 2.0),
+    FleetSensor("MGD-PWR-02", "Magdeburg-Nord", 231.0, 52.0, 2.2, "overheating"),
+    FleetSensor("MGD-PMP-03", "Magdeburg-Hafen", 229.0, 48.0, 3.0, "bearing-wear"),
+    FleetSensor("MGD-PMP-04", "Magdeburg-Hafen", 229.5, 47.0, 2.8),
+    FleetSensor("MGD-GRD-05", "Magdeburg-Sued", 230.0, 38.0, 1.1, "voltage-sag"),
+    FleetSensor("MGD-FAN-06", "Magdeburg-Sued", 230.5, 41.0, 4.0, "heat-spikes"),
+    FleetSensor("MGD-GTW-07", "Magdeburg-Ost", 230.0, 35.0, 0.8, "dropout"),
+    # Always close to the limit and perfectly fine: normal is different for every machine.
+    FleetSensor("MGD-FRN-08", "Magdeburg-Ost", 232.0, 72.0, 5.0),
+)
+
+
+def generate_fleet_telemetry(
+    sensor: FleetSensor, elapsed_seconds: float, rng=random
+) -> dict[str, float | str] | None:
+    """Return the machine's reading, or None while it is silent.
+
+    A cycle lasts 20 minutes: healthy at first, then degrading until a limit is
+    exceeded, then repaired when the next cycle begins.
+    """
+    position = elapsed_seconds % FLEET_CYCLE_SECONDS
+    voltage = sensor.voltage + rng.gauss(0, 0.6)
+    temperature = sensor.temperature + rng.gauss(0, 0.4)
+    vibration = sensor.vibration * (1 + rng.gauss(0, 0.03))
+
+    if sensor.fault == "overheating":
+        temperature += 2.0 * max(0.0, position - 180) / 60
+    elif sensor.fault == "bearing-wear":
+        # Wear accelerates: exponential growth from 3 to 10 within twelve minutes.
+        vibration *= math.exp(math.log(10 / 3) * max(0.0, position - 300) / 720)
+    elif sensor.fault == "voltage-sag":
+        voltage -= 3.0 * max(0.0, position - 480) / 60
+    elif sensor.fault == "heat-spikes" and position > 180 and position % 240 < 8:
+        temperature += 15.0
+    elif sensor.fault == "dropout" and 400 <= position < 600:
+        return None
+
+    return _reading(
+        sensor.sensor_id, sensor.location, voltage, temperature, max(0.0, vibration), rng
+    )
+
+
 # Backward-compatible import for scripts that used the old function name.
 generate_telemetry = generate_random_telemetry
 
@@ -220,8 +280,9 @@ def submit_reading(
 
 
 def run(config: SimulatorConfig) -> None:
+    sensors = f"{len(FLEET)} machines" if config.mode == "fleet" else config.sensor_id
     print(
-        f"simulator started: sensor={config.sensor_id} mode={config.mode} "
+        f"simulator started: sensor={sensors} mode={config.mode} "
         f"interval={config.interval_seconds:g}s"
     )
     started_at = time.monotonic()
@@ -230,13 +291,20 @@ def run(config: SimulatorConfig) -> None:
 
     while True:
         elapsed = time.monotonic() - started_at
-        if config.mode == "showcase":
-            data = generate_showcase_telemetry(
-                elapsed, config.sensor_id, config.location
-            )
+        if config.mode == "fleet":
+            batch = [
+                generate_fleet_telemetry(sensor, elapsed * config.fleet_speed)
+                for sensor in FLEET
+            ]
+        elif config.mode == "showcase":
+            batch = [
+                generate_showcase_telemetry(elapsed, config.sensor_id, config.location)
+            ]
         else:
-            data = generate_random_telemetry(step, config.sensor_id, config.location)
-        submit_reading(config, data)
+            batch = [generate_random_telemetry(step, config.sensor_id, config.location)]
+        for data in batch:
+            if data is not None:
+                submit_reading(config, data)
         step += 1
 
         next_send_at += config.interval_seconds

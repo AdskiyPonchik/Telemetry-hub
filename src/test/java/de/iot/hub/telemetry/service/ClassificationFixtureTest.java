@@ -55,7 +55,8 @@ class ClassificationFixtureTest {
                     return telemetry;
                 });
         TelemetryService service = new TelemetryService(telemetryRepository, properties, thresholdRepository,
-                new TemperatureAlertEvaluator(), stateRepository, incidentRepository, Clock.systemUTC());
+                new TemperatureAlertEvaluator(), stateRepository, incidentRepository,
+                mock(InsightService.class), event -> { }, Clock.systemUTC());
 
         try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
             Validator validator = factory.getValidator();
