@@ -6,6 +6,10 @@ spring:
       ddl-auto: validate # database shouldn't change on production automatically
     show-sql: false
 
+# Behind an HTTPS proxy the session cookie is then marked Secure
+server:
+  forward-headers-strategy: native
+
 logging:
   level:
     root: WARN

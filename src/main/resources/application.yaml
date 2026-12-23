@@ -13,9 +13,30 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized # the bare status stays public for container health checks
+      roles: ADMIN
+
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true # "Try it out" sends the CSRF token of the signed-in user
 
 telemetry:
+  # Who may use the service; explained in docs/security.md
+  access:
+    # Accepted for every sensor. Meant for a gateway or the simulator; single devices get their own key.
+    ingest-key: ${TELEMETRY_INGEST_KEY:}
+    # An account without a password is switched off.
+    accounts:
+      admin:
+        role: ADMIN
+        password: ${TELEMETRY_ADMIN_PASSWORD:}
+      operator:
+        role: OPERATOR
+        password: ${TELEMETRY_OPERATOR_PASSWORD:}
+      viewer:
+        role: VIEWER
+        password: ${TELEMETRY_VIEWER_PASSWORD:}
   voltage:
     min: 198.0
     max: 242.0
@@ -27,3 +48,16 @@ telemetry:
     default-max-vibration: 10.0
   analytics:
     window-hours: 24
+  # Predictive monitoring; every setting is explained in docs/predictive-monitoring.md
+  insights:
+    warmup-readings: 30
+    memory-hours: 24
+    anomaly-score: 5.0
+    calm-readings: 3
+    trend-window-minutes: 15
+    trend-min-readings: 20
+    trend-min-span-seconds: 120
+    trend-min-fit: 0.6
+    trend-max-extrapolation: 4.0
+    offline-after-intervals: 5
+    offline-min-seconds: 30
